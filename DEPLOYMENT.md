@@ -28,6 +28,17 @@ Workmate requests read-only access to Drive and Gmail messages, permission to sa
 
 The included Render blueprint uses the free web-service plan for trials. Free instances have ephemeral storage, so their SQLite data can disappear after a restart or redeploy. For data that must persist, use a host with a persistent disk or a managed database and configure `WORKMATE_DATA_DIR` accordingly. The free plan should be treated as a demo environment until durable storage is configured.
 
+## Vercel frontend with Render API
+
+The Vercel deployment serves the Vite frontend. The custom `server.mjs` API must run as a Node web service, such as the included Render service; Vercel does not start `server.mjs` as a long-running server. The `api/[...path].js` Vercel function forwards `/api/*` requests to that service and relays sign-in cookies.
+
+1. Deploy the repository's `render.yaml` blueprint. In Render, set `NVIDIA_API_KEY`, `NVIDIA_MODEL`, `WORKMATE_ALLOWED_EMAILS`, and `APP_URL`. Set `APP_URL` to the public Vercel site origin, for example `https://your-workmate.vercel.app`. Add Google OAuth variables if Google sign-in or Workspace connections are enabled. For per-user Google sign-in, leave `WORKMATE_ACCESS_PASSWORD` unset.
+2. In Vercel, set `WORKMATE_BACKEND_URL` to the Render service's HTTPS origin only, with no `/api` suffix (for example, `https://your-workmate-api.onrender.com`).
+3. In Google Cloud, use `https://your-workmate.vercel.app/api/google/callback` as the authorized redirect URI. The Vercel API proxy forwards the callback to Render.
+4. Redeploy the Vercel project after adding `WORKMATE_BACKEND_URL`.
+
+If the backend URL is missing or the Render service is unavailable, sign-in and AI requests cannot complete. Render's free service may take time to wake, and its local SQLite data is not persistent across restarts; use persistent storage for data you need to keep.
+
 ## Current boundaries
 
 - Workspace data is separated by Google sign-in email and stored in SQLite. The browser also keeps a local cache. The server database is not encrypted by this app; use a trusted host and its protected persistent storage.
